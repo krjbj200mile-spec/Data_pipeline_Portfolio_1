@@ -1,2 +1,16 @@
 # 환경변수는 업로드 제외
 .env
+*.env
+.env.*
+
+# Python 가상환경 제외
+.venv/
+venv/
+
+# 인증 정보 제외
+*.pem
+*.key
+
+# 실행 로그 관련 제외 
+logs/
+*.log
