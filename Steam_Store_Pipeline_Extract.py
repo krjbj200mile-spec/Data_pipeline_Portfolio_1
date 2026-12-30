@@ -7,7 +7,7 @@ import datetime
 import csv
 import json
 from pathlib import Path
-
+import time
 
 # %%
 #작업 파일 폴더 지정
@@ -38,14 +38,17 @@ game_list = pd.read_csv(
 #전체 수집 개수
 print(f"수집 대상 : {len(game_list)}개", flush=True)
 
+start_index = int(os.getenv("START_INDEX","0"))
 
-for game_id in game_list["app_id"]:
+for game_id in game_list["app_id"].iloc[start_index:]:
     game_id = int(game_id)
     print(f"수집 대상 게임 ID : {game_id}", flush=True)
+    #게임마다 10초간격으로 수집
+    time.sleep(10)
 
-# %%
-# Steam 게임 정보 API 
-    # 매개변수 전달 방식 : URL Query Parameters 이기에, 키값을 파라미터 지정
+    # %%
+    # Steam 게임 정보 API 
+        # 매개변수 전달 방식 : URL Query Parameters 이기에, 키값을 파라미터 지정
     Steam_app_url = "https://api.steampowered.com/IStoreService/GetAppList/v1/"
 
     # Steam 앱 List 파라미터 ( 참고문서 링크 :https://partner.steamgames.com/doc/webapi/IStoreService)
@@ -64,29 +67,22 @@ for game_id in game_list["app_id"]:
     # %%
     #Steam 게임 리뷰 API
     if game_id is not None:
-        Steam_review_url = f"https://store.steampowered.com/appreviews/{game_id}"
+        Steam_review_url = "https://api.steampowered.com/IUserReviewsService/GetAppReviews/v1/"
 
 
     # 스팀 리뷰 파라미터 형식에 맞게 적용. (참고문서 링크 : https://partner.steamgames.com/doc/store/getreviews)
     params_review = {
-
-        #json 형식으로 요청,
-        "json" : 1,
-        "filter":"all",
-        # 전체 언어
-        "language":"all",
-        #n일 전까지 리뷰 범위 (최대값인 1년으로 지정.)
-        "day_range":365,
-        # 리뷰 커서 값 (20개씩 반환됨.)
-        "cursor":"*",
-        # 리뷰 긍정/부정 모두
-        "review_type":"all",
-        #게임 구매 유형 (스팀에서 구매한 이용자들만)
-        "purchase_type":"steam",
-        #페이지당 개수 (20개)
-        "num_per_page":20,
-        #필터 (주제와 관련없는 리뷰) 0 : 포함 1 : 미포함
-        "filter_offtopic_activity":1,
+        "input_json": json.dumps({
+            "appid": game_id,
+            "filter": 0,
+            "languages": ["all"],
+            "day_range": 365,
+            "cursor": "*",
+            "review_type": 0,
+            "purchase_type": 0,
+            "num_per_page": 20,
+            "filter_offtopic_activity": True,
+        })
     }
 
     # %%
@@ -174,7 +170,7 @@ for game_id in game_list["app_id"]:
             #lookupdata에 게임 ID 저장
             itad_game_id = lookup_data["game"]["id"]
         else:
-            raise RuntimeError(f"ITAD lookup 데이터 HTTP 오류:{response_lookup.status_code}")
+            raise RuntimeError(f"ITAD lookup 데이터 HTTP 오류:{response_lookup.status_code}",f"Retry-After: {response_lookup.headers.get('Retry-After', '없음')}")
 
         # ITAD의 prices 데이터 HTTP 검사.
         requests_stage = "ITAD Prices"
@@ -254,7 +250,7 @@ for game_id in game_list["app_id"]:
     else:
         print(" prices 데이터가 존재하지 않습니다.")
 
-        
+    
     if active_data is not None:
 
             # 제대로 있는 경우, 데이터 출력
@@ -317,7 +313,7 @@ for game_id in game_list["app_id"]:
         #env로 연결
         conn = psycopg2.connect(**settings)
         conn.set_session(readonly=True, autocommit=True)
-        
+    
         with conn.cursor() as cur:
             #현재 데이터베이스, 유저 정보 확인
             cur.execute("SELECT current_database(), current_user;")
@@ -353,7 +349,7 @@ for game_id in game_list["app_id"]:
         # cur 라는 임시 테이블을 만듬
         with conn.cursor() as cur:
             db_step = "raw 테이블 준비"
-            
+        
             # 2. raw 스키마가 없는 경우 생성
             cur.execute("CREATE SCHEMA IF NOT EXISTS raw;")
             cur.execute(
@@ -373,8 +369,8 @@ for game_id in game_list["app_id"]:
             db_step = "Data Frame 저장"
             # raw_df DataFrame을 딕셔너리로 저장 (for문으로 쓰기위함)
             for row in raw_df.to_dict("records"):
-                # raw스키마 내 steam_api_response 데이터 넣기
-                # 단, 똑같은 데이터가 있어도 에러 발생 없음. 
+                 # raw스키마 내 steam_api_response 데이터 넣기
+                 # 단, 똑같은 데이터가 있어도 에러 발생 없음. 
                 cur.execute("""
                     INSERT INTO raw.steam_api_response (
                     game_id, source, collected_at, snapshot_date, request_params, payload)
@@ -419,6 +415,7 @@ for game_id in game_list["app_id"]:
     finally:
         if conn is not None:
             conn.close()
+
 
 
 
