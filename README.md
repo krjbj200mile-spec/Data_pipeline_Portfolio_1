@@ -92,6 +92,13 @@ ELT 방식을 채택해 API 원본 응답을 먼저 PostgreSQL에 저장하고, 
 ## 7. 저장소 구조
 
 ```text
+
+.
+├── docs/
+	├─── workplan.md
+	└───troubleshooting.md
+├── notebooks/
+	├─── steam_extract_prototype.ipynb
 ├─── Steam_Store_Pipeline_Extract.py
 ├─── Steam_Store_Pipeline_Extract.ipynb
 ├─── Steam_Store_list_200_utf8.csv
@@ -101,12 +108,11 @@ ELT 방식을 채택해 API 원본 응답을 먼저 PostgreSQL에 저장하고, 
 ├─── .env.example
 ├─── .gitignore
 ├─── README.md
-├─── docs/
-	├─── workplan.md
-	└───troubleshooting.md
 ```
-
-.py 파일은 운영용 수집 코드이고 .ipynb 파일은 초기 구현 및 실험용 코드.
+- docs/ : 작업 계획, 트러블슈팅 기록
+- notebooks/ : 초기 API 연동 및 수집 기능 실험 기록
+- Steam_Store_Pipeline_Extract.py : 실제 운영 및 유지보수 대상 코드
+- run_collect.sh : 일별 수집 자동화 및 로그 관리
 
 ## 8. 실행 방법
 
