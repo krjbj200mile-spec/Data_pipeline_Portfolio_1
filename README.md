@@ -27,7 +27,7 @@ Steam 게임의 가격과 리뷰 데이터를 매일 수집하고, 정제 및 �
 
 ```mermaid
 flowchart TD
-	A[Steam / ITAD API] --> B[Python 데이터 수집]
+	A[Steam / ITAD API] --> B[Python 데이터<br/>수집]
 	B --> C[PostgreSQL Raw]
 	C -.-> D[Staging]
 	D -.-> E[Data Mart]
